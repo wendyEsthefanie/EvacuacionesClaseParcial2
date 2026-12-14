@@ -144,6 +144,6 @@ Assets/Scripts/
 | N.º | Entregable | Ubicación |
 |---|---|---|
 | 1 | Repositorio Git | [EvacuacionesClaseParcial2](https://github.com/wendyEsthefanie/EvacuacionesClaseParcial2) |
-| 2 | Ejecutable Windows (.zip) | [EvacuacionesFICCT_Windows.zip](https://github.com/wendyEsthefanie/EvacuacionesClaseParcial2/releases/tag/v1.0) |
+| 2 | Ejecutable Windows (.zip) | [EvacuacionesFICCT_Windows.zip](https://github.com/wendyEsthefanie/EvacuacionesClaseParcial2/releases/download/v1.0/EvacuacionesFICCT_Windows.zip)
 | 3 | Documentación | [README.md](README.md) |
 | 4 | Video de partida completa (2–3 min) | [Ver video](https://github.com/wendyEsthefanie/EvacuacionesClaseParcial2/releases/download/v1.0/Grabacion.de.pantalla.2026-12-14.154010.mp4)
