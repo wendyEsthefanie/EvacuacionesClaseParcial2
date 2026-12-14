@@ -22,7 +22,7 @@ public class ControladorPrimeraPersona : MonoBehaviour
     [SerializeField] float velocidadAgachar = 10f;
 
     [Header("Mirada")]
-    [SerializeField] float sensibilidad = 0.12f;
+    [SerializeField] float sensibilidad = 0.36f;
     [SerializeField] float limiteVertical = 85f;
 
     CharacterController controlador;

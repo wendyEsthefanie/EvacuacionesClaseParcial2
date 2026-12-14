@@ -27,6 +27,44 @@ public class ExtintorJugador : MonoBehaviour
         if (modeloExtintorEnMano != null) modeloExtintorEnMano.SetActive(true);
     }
 
+    bool EsPropio(Collider col)
+    {
+        return col.transform.IsChildOf(transform) ||
+            (modeloExtintorEnMano != null && col.transform.IsChildOf(modeloExtintorEnMano.transform));
+    }
+
+    Fuego BuscarFuego()
+    {
+        if (camara == null) return null;
+        Vector3 origen = camara.position;
+        float distancia = Mathf.Max(6f, alcance);
+        var impactos = Physics.SphereCastAll(origen, 0.3f, camara.forward, distancia,
+            Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide);
+        System.Array.Sort(impactos, (a, b) => a.distance.CompareTo(b.distance));
+
+        foreach (var hit in impactos)
+        {
+            if (EsPropio(hit.collider)) continue;
+            var fuego = hit.collider.GetComponentInParent<Fuego>();
+            if (fuego == null) continue;
+
+            // La tolerancia del chorro no debe permitir disparar a traves de paredes.
+            Vector3 destino = hit.distance > 0f ? hit.point : hit.collider.ClosestPoint(origen);
+            Vector3 direccion = destino - origen;
+            bool bloqueado = false;
+            foreach (var obstaculo in Physics.RaycastAll(origen, direccion.normalized, direccion.magnitude,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide))
+            {
+                var col = obstaculo.collider;
+                if (col.isTrigger || EsPropio(col) || col.GetComponentInParent<Fuego>() == fuego) continue;
+                bloqueado = true;
+                break;
+            }
+            if (!bloqueado) return fuego;
+        }
+        return null;
+    }
+
     void Update()
     {
         if (!tieneExtintor) return;
@@ -38,14 +76,7 @@ public class ExtintorJugador : MonoBehaviour
             if (chorroEspuma != null && !chorroEspuma.isPlaying) chorroEspuma.Play();
             if (sonidoExtintor != null && !sonidoExtintor.isPlaying) sonidoExtintor.Play();
 
-            if (Physics.Raycast(camara.position, camara.forward, out RaycastHit hit, alcance))
-            {
-                Fuego fuego = hit.collider.GetComponentInParent<Fuego>();
-                if (fuego != null)
-                {
-                    fuego.AplicarExtintor(potencia);
-                }
-            }
+            BuscarFuego()?.AplicarExtintor(potencia);
         }
         else
         {

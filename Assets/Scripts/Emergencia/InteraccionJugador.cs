@@ -1,3 +1,4 @@
+﻿using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -12,48 +13,51 @@ public class InteraccionJugador : MonoBehaviour
         if (camara == null) return;
 
         string aviso = "";
-        if (Physics.Raycast(camara.position, camara.forward, out RaycastHit hit, distanciaInteraccion))
+        bool interactuar = Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame;
+        var impactos = Physics.RaycastAll(camara.position, camara.forward, distanciaInteraccion,
+            Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide);
+        Array.Sort(impactos, (a, b) => a.distance.CompareTo(b.distance));
+
+        foreach (var hit in impactos)
         {
-            // 1. Extintor en el escenario
-            if (hit.collider.CompareTag("Extintor") || hit.collider.name.Contains("Extintor"))
+            var col = hit.collider;
+            if (col == null || col.transform.IsChildOf(transform)) continue;
+
+            var persona = col.GetComponentInParent<PersonaEvacuando>();
+            if (persona != null)
+            {
+                // Otras personas no ocultan al interactuable que se encuentra detras.
+                if (!persona.PuedeSerAyudado) continue;
+                aviso = persona.EsAtrapado ? "Presiona [E] para rescatar persona atrapada" :
+                    "Presiona [E] para guiar persona desorientada";
+                if (interactuar) persona.Rescatar();
+                break;
+            }
+            if (col.CompareTag("Extintor") || col.name.Contains("Extintor"))
             {
                 aviso = "Presiona [E] para recoger Extintor";
-                if (Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)
+                if (interactuar && extintorJugador != null)
                 {
-                    if (extintorJugador != null) extintorJugador.RecogerExtintor();
-                    hit.collider.gameObject.SetActive(false);
+                    extintorJugador.RecogerExtintor();
+                    col.gameObject.SetActive(false);
                 }
+                break;
             }
-            // 2. Pulsador de alarma
-            else if (hit.collider.CompareTag("PulsadorAlarma") || hit.collider.name.Contains("Pulsador"))
+            if (col.CompareTag("PulsadorAlarma") || col.name.Contains("Pulsador"))
             {
                 aviso = "Presiona [E] para activar Alarma de Incendio";
-                if (Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)
+                if (interactuar)
                 {
-                    if (GestorEmergencia.Instancia != null) GestorEmergencia.Instancia.ActivarPulsadorAlarma();
+                    var gestor = GestorEmergencia.Instancia ?? FindFirstObjectByType<GestorEmergencia>();
+                    if (gestor != null) gestor.ActivarPulsadorAlarma();
                 }
+                break;
             }
-            // 3. Persona atrapada
-            else
-            {
-                PersonaEvacuando persona = hit.collider.GetComponentInParent<PersonaEvacuando>();
-                if (persona != null && persona.EsAtrapado)
-                {
-                    aviso = "Presiona [E] para rescatar persona atrapada";
-                    if (Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)
-                    {
-                        if (persona.Rescatar() && GestorEmergencia.Instancia != null)
-                        {
-                            GestorEmergencia.Instancia.RegistrarAtrapadoRescatado();
-                        }
-                    }
-                }
-            }
+            // Las paredes y otros obstaculos solidos impiden interactuar a traves de ellos.
+            if (!col.isTrigger) break;
         }
 
-        if (GestorEmergencia.Instancia != null)
-        {
-            GestorEmergencia.Instancia.MostrarMensajeInteraccion(aviso);
-        }
+        var gestorHUD = GestorEmergencia.Instancia ?? FindFirstObjectByType<GestorEmergencia>();
+        if (gestorHUD != null) gestorHUD.MostrarMensajeInteraccion(aviso);
     }
 }

@@ -13,6 +13,9 @@ public class Fuego : MonoBehaviour
     [SerializeField] bool esFuegoGrande = false; // Si es true, el extintor NO lo apaga
     [SerializeField] float resistenciaExtintor = 2.5f;
 
+    [Tooltip("Usa la resistencia como segundos de impacto y permite apagar el foco tras crecer.")]
+    [SerializeField] bool extincionPorTiempo;
+
     [Header("Propagación")]
     [SerializeField] bool puedePropagarse = true;
     [SerializeField] float tiempoParaCrecer = 12f;
@@ -67,8 +70,7 @@ public class Fuego : MonoBehaviour
 
         if (!encendido) yield break;
 
-        // Si crece al máximo, pasa a considerarse fuego grande e inapagable
-        esFuegoGrande = true;
+        if (!extincionPorTiempo) esFuegoGrande = true;
 
         if (siguientesFocos != null)
         {
@@ -79,14 +81,13 @@ public class Fuego : MonoBehaviour
         }
     }
 
-    // Llamado por el Raycast del Extintor
     public bool AplicarExtintor(float potencia)
     {
         if (!encendido) return false;
         if (esFuegoGrande) return false; // Fuegos grandes no se apagan
 
-        saludFuego -= potencia * Time.deltaTime;
-        transform.localScale *= 0.992f;
+        saludFuego -= (extincionPorTiempo ? 1f : potencia) * Time.deltaTime;
+        if (!extincionPorTiempo) transform.localScale *= 0.992f;
 
         if (saludFuego <= 0f)
         {
@@ -100,8 +101,8 @@ public class Fuego : MonoBehaviour
     {
         encendido = false;
         StopAllCoroutines();
-        if (llamas != null) llamas.Stop();
-        if (humo != null) humo.Stop();
+        if (llamas != null) llamas.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        if (humo != null) humo.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         if (luz != null) luz.enabled = false;
         if (sonido != null) sonido.Stop();
         if (col != null) col.enabled = false;
